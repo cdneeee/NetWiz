@@ -1,0 +1,5 @@
+* text=auto
+*.png binary
+*.svg text eol=lf
+*.pem text eol=lf
+data/oui.txt text eol=lf linguist-generated=true

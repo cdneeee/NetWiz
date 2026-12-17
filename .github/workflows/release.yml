@@ -1,0 +1,132 @@
+name: NetWiz release
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing desktop or helper tag (v0.1.0 or helper-v0.1.1)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: netwiz-release-${{ inputs.tag }}
+  cancel-in-progress: false
+
+env:
+  NETWIZ_RELEASE_TAG: ${{ inputs.tag }}
+  NETWIZ_UPDATE_REPOSITORY: ${{ github.repository }}
+  NETWIZ_UPDATE_PRIVATE: ${{ github.event.repository.private && '1' || '0' }}
+
+jobs:
+  build:
+    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: windows-latest
+    environment: windows-build
+    timeout-minutes: 25
+    outputs:
+      commit: ${{ steps.source.outputs.commit }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify release source
+        id: source
+        run: |
+          $tag = $env:NETWIZ_RELEASE_TAG
+          if ($tag -cnotmatch '^(helper-)?v(0|[1-9][0-9]{0,4})\.(0|[1-9][0-9]{0,4})\.(0|[1-9][0-9]{0,4})$') { throw 'Invalid release tag.' }
+          $commit = git rev-parse --verify "refs/tags/${tag}^{commit}"
+          if ($LASTEXITCODE -ne 0) { throw 'Tag not found.' }
+          git merge-base --is-ancestor $commit $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { throw 'The release must be on the default branch history.' }
+          git checkout --detach $commit
+          if ($LASTEXITCODE -ne 0) { throw 'Could not check out release source.' }
+          "commit=$commit" >> $env:GITHUB_OUTPUT
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: npm ci
+      - run: npm audit --audit-level=high
+      - run: npm test
+      - if: startsWith(inputs.tag, 'v')
+        env:
+          NETWIZ_WINDOWS_SIGNING: ${{ vars.NETWIZ_WINDOWS_SIGNING }}
+          NETWIZ_SIGNING_ENDPOINT: ${{ vars.NETWIZ_SIGNING_ENDPOINT }}
+          NETWIZ_SIGNING_ACCOUNT: ${{ vars.NETWIZ_SIGNING_ACCOUNT }}
+          NETWIZ_SIGNING_PROFILE: ${{ vars.NETWIZ_SIGNING_PROFILE }}
+          NETWIZ_SIGNING_PUBLISHER: ${{ vars.NETWIZ_SIGNING_PUBLISHER }}
+          AZURE_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
+          AZURE_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
+          AZURE_CLIENT_SECRET: ${{ vars.NETWIZ_WINDOWS_SIGNING == 'azure' && secrets.AZURE_CLIENT_SECRET || '' }}
+        run: node scripts/build-release.js --package-release
+      - if: startsWith(inputs.tag, 'v')
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: windows-installer
+          retention-days: 1
+          compression-level: 0
+          if-no-files-found: error
+          path: |
+            dist/NetWiz-Setup-*.exe
+            dist/NetWiz-Setup-*.exe.blockmap
+            dist/latest.yml
+
+  draft-release:
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 10
+    environment: release-signing
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.build.outputs.commit }}
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - if: startsWith(inputs.tag, 'v')
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: windows-installer
+          path: dist
+      - name: Check the release tag still points to the reviewed commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REVIEWED_COMMIT: ${{ needs.build.outputs.commit }}
+        run: |
+          $commit = gh api "repos/$env:GITHUB_REPOSITORY/commits/$env:NETWIZ_RELEASE_TAG" --jq .sha
+          if ($LASTEXITCODE -ne 0 -or $commit -cne $env:REVIEWED_COMMIT) { throw 'Release tag changed.' }
+      - name: Check Windows publisher signature
+        if: startsWith(inputs.tag, 'v') && vars.NETWIZ_WINDOWS_SIGNING != ''
+        run: |
+          $installer = 'dist/NetWiz-Setup-' + $env:NETWIZ_RELEASE_TAG.Substring(1) + '.exe'
+          if ((Get-AuthenticodeSignature -LiteralPath $installer).Status -ne 'Valid') { throw 'Invalid Windows publisher signature.' }
+      - name: Sign release using first-party code on a clean runner
+        env:
+          NETWIZ_UPDATE_SIGNING_KEY: ${{ secrets.NETWIZ_UPDATE_SIGNING_KEY }}
+        run: |
+          if ($env:NETWIZ_RELEASE_TAG -clike 'helper-v*') { node scripts/build-release.js --helper }
+          else { node scripts/build-release.js --sign-built }
+      - name: Verify the signed assets
+        run: node scripts/verify-release.js $env:NETWIZ_RELEASE_TAG
+      - name: Create a draft GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = $env:NETWIZ_RELEASE_TAG
+          if ($tag -clike 'helper-v*') {
+            gh release create $tag --verify-tag --draft --prerelease --title "Guest helper $($tag.Substring(8))" --generate-notes dist/netwiz-guest-update.json
+          } else {
+            $installer = 'dist/NetWiz-Setup-' + $tag.Substring(1) + '.exe'
+            $hash = (Get-FileHash -LiteralPath $installer -Algorithm SHA256).Hash.ToLowerInvariant()
+            $signing = (Get-AuthenticodeSignature -LiteralPath $installer).Status
+            $notes = "Windows x64. Authenticode status is $signing." + "`n`n" + "Installer SHA-256 is $hash"
+            gh release create $tag --verify-tag --draft --title "NetWiz $($tag.Substring(1))" --notes $notes $installer ($installer + '.blockmap') dist/latest.yml dist/netwiz-update.json
+          }

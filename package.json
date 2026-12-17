@@ -1,0 +1,36 @@
+{
+  "name": "netwiz",
+  "version": "0.1.0",
+  "description": "Map Windows and VMware networks, diagnose connectivity and reach PLCs from a PC or virtual machine.",
+  "author": "NetWiz contributors",
+  "homepage": "https://github.com/cdneeee/NetWiz",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/cdneeee/NetWiz.git"
+  },
+  "main": "src/main/main.js",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "scripts": {
+    "start": "electron .",
+    "pretest": "node -e \"if (process.platform === 'win32') require('electron')\"",
+    "test": "node --test \"test/*.test.js\"",
+    "update-oui": "node scripts/update-oui.js",
+    "probe": "node scripts/cli.js",
+    "dist": "node scripts/build-release.js",
+    "release:build": "node scripts/build-release.js --release",
+    "release:helper": "node scripts/build-release.js --helper"
+  },
+  "devDependencies": {
+    "electron": "^45.7.0",
+    "electron-builder": "26.18.1"
+  },
+  "dependencies": {
+    "electron-updater": "6.8.12"
+  },
+  "overrides": {
+    "semver@7.7.4": "7.8.6",
+    "tar@7": "8.1.7",
+    "minimatch@>=7 <11": "11.0.12"
+  }
+}

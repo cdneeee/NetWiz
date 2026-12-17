@@ -1,0 +1,865 @@
+/* Each colour has one job:
+   - accent: something you can press, and the focus ring;
+   - ok / warn / danger and the status tints: state, never identity;
+   - a network's own colour: its band and its cable, nothing else.
+
+   Scale: type 11 / 12 / 13 / 15 at weights 400 and 600; radii 4 / 6 / 8 (pills
+   for badges only); spacing 4 / 8 / 12 / 16 / 24. */
+
+:root {
+  color-scheme: light;
+  --bg: #ffffff;
+  --panel: #f8f9fa;
+  --panel-2: #f1f2f4;
+  --line: #e3e5e9;
+  --line-strong: #c9ccd3;
+  --text: #17181b;
+  --muted: #60636b;
+  --accent: #2563eb;
+  --accent-soft: #e9f0fe;
+  --on-accent: #ffffff;
+  --ok: #197a4b;
+  --warn: #9a6207;
+  --danger: #b3261e;
+  --float-bg: var(--bg);
+  --float-shadow: 0 8px 24px rgba(0, 0, 0, 0.14);
+  --backdrop: rgba(0, 0, 0, 0.32);
+
+  --r-s: 4px;
+  --r-m: 6px;
+  --r-l: 8px;
+  --bar-h: 48px;
+
+  /* Status tints: coloured text on a faint wash of the same hue. */
+  --st-open: #14753b;
+  --st-open-bg: #e7f5ec;
+  --st-testing: #925808;
+  --st-testing-bg: #fdf6e0;
+  --st-hold: #b3261e;
+  --st-hold-bg: #fcebea;
+  --plc: #465916;
+  --plc-bg: #e5efce;
+
+  /* One colour per network, assigned in order. None of them is a status hue, so a
+     healthy network can never look like a warning or an error. */
+  --proj-0: #2563eb;
+  --proj-1: #0f766e;
+  --proj-2: #7c3aed;
+  --proj-3: #0369a1;
+  --proj-4: #a21caf;
+
+  --font: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --mono: "Cascadia Mono", Consolas, "SF Mono", monospace;
+
+  --scroll-thumb-rgb: 23 24 27;
+  --scroll-thumb-a: 26%;
+  --scroll-thumb-a-hover: 46%;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #15171a;
+  --panel: #1a1d21;
+  --panel-2: #212429;
+  --line: #2c3037;
+  --line-strong: #454b55;
+  --text: #e5e7eb;
+  --muted: #8f959f;
+  --accent: #5b8dfa;
+  --accent-soft: #1b2740;
+  --on-accent: #15171a;
+  --ok: #4cc38a;
+  --warn: #e0a33a;
+  --danger: #f2696a;
+  --float-bg: var(--panel);
+  --float-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+  --backdrop: rgba(0, 0, 0, 0.6);
+
+  --st-open: #5fd08a;
+  --st-open-bg: #16281e;
+  --st-testing: #e8c65a;
+  --st-testing-bg: #2b2614;
+  --st-hold: #f88b8b;
+  --st-hold-bg: #351e21;
+  --plc: #c9e789;
+  --plc-bg: #29351e;
+
+  --proj-0: #6ea1ff;
+  --proj-1: #4fd0c0;
+  --proj-2: #b191f7;
+  --proj-3: #58b6e8;
+  --proj-4: #e07ce0;
+
+  --scroll-thumb-rgb: 229 231 235;
+  --scroll-thumb-a: 24%;
+  --scroll-thumb-a-hover: 44%;
+}
+
+#themeToggle .theme-sun, :root[data-theme="dark"] #themeToggle .theme-moon { display: none; }
+:root[data-theme="dark"] #themeToggle .theme-sun { display: block; }
+
+* { box-sizing: border-box; }
+
+/* Beats any rule that sets its own display. */
+[hidden] { display: none !important; }
+
+html, body { height: 100%; margin: 0; }
+
+body {
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  color: var(--text);
+  font: 13px/1.45 var(--font);
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+button, input, select, textarea { font: inherit; color: inherit; }
+input::placeholder, textarea::placeholder { color: var(--muted); }
+h2, h3 { margin: 0; font-size: 13px; font-weight: 600; }
+strong { font-weight: 600; }
+.mono { font-family: var(--mono); font-size: 12px; }
+
+button:focus-visible, summary:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
+
+/* Thumb: a 6px pill inside the 10px gutter, shown while its scroller is pointed at. */
+::-webkit-scrollbar-thumb {
+  background-color: rgb(var(--scroll-thumb-rgb) / calc(var(--sb, 0) * var(--scroll-thumb-a)));
+  border: 2px solid transparent;
+  background-clip: padding-box;
+  border-radius: 6px;
+}
+::-webkit-scrollbar-thumb:hover, ::-webkit-scrollbar-thumb:active {
+  background-color: rgb(var(--scroll-thumb-rgb) / var(--scroll-thumb-a-hover));
+}
+.map:hover, .modal-body:hover { --sb: 1; }
+
+/* Icons built in app.js: one stroke weight everywhere. */
+.icon { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.icon.more { stroke-width: 3; }
+
+/* ----------------------------------------------------------------- buttons */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 32px;
+  padding: 0 12px;
+  background: var(--bg);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-m);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.btn svg { width: 16px; height: 16px; flex: none; }
+.btn:hover { background: var(--panel-2); }
+.btn:active { background: var(--line); }
+.btn:disabled { opacity: 0.5; cursor: default; }
+.btn[aria-disabled="true"] { opacity: 0.65; cursor: progress; }
+.btn.icon-only { width: 32px; padding: 0; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
+.btn.primary:hover { background: color-mix(in srgb, var(--accent) 88%, var(--text)); }
+.btn.ghost { background: none; border-color: transparent; color: var(--muted); }
+.btn.ghost:hover { color: var(--text); background: var(--panel-2); }
+/* Something this PC or a VM loses when you press it. */
+.btn.danger { color: var(--danger); }
+.btn.primary.danger { background: var(--danger); border-color: var(--danger); color: var(--on-accent); }
+.btn.primary.danger:hover { background: color-mix(in srgb, var(--danger) 88%, var(--text)); }
+.btn.small { height: 28px; padding: 0 8px; font-size: 12px; gap: 4px; }
+.btn.small svg { width: 14px; height: 14px; }
+.btn.small.icon-only { width: 28px; padding: 0; }
+.btn[aria-pressed="true"] { background: var(--panel-2); font-weight: 600; }
+
+.icon-btn {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-s);
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+.icon-btn:hover { background: var(--panel-2); color: var(--text); }
+.icon-btn svg { width: 14px; height: 14px; }
+
+/* Two choices, one of them always on. */
+.segmented { display: inline-flex; }
+.segmented .btn { border-radius: 0; margin-left: -1px; color: var(--muted); }
+.segmented .btn:first-child { margin-left: 0; border-radius: var(--r-m) 0 0 var(--r-m); }
+.segmented .btn:last-child { border-radius: 0 var(--r-m) var(--r-m) 0; }
+.segmented .btn[aria-pressed="true"] { color: var(--text); background: var(--panel-2); font-weight: 600; }
+
+.toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  cursor: pointer;
+  user-select: none;
+  white-space: nowrap;
+}
+.toggle:hover, .toggle:has(input:checked) { color: var(--text); }
+input[type="checkbox"] { accent-color: var(--accent); width: 14px; height: 14px; margin: 0; }
+
+/* A menu that opens under its button. */
+.menu { position: relative; flex: none; }
+.menu > summary { list-style: none; }
+.menu > summary::-webkit-details-marker { display: none; }
+.menu-items {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 4px);
+  z-index: 20;
+  display: grid;
+  gap: 0;
+  min-width: 200px;
+  padding: 4px;
+  background: var(--float-bg);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-l);
+  box-shadow: var(--float-shadow);
+  font-size: 13px;
+  font-weight: 400;
+}
+.menu-items .btn { justify-content: flex-start; height: 32px; padding: 0 8px; font-size: 13px; background: none; border-color: transparent; color: var(--text); }
+.menu-items .btn:hover { background: var(--panel-2); }
+.menu-items .btn.danger { color: var(--danger); }
+.menu-items .btn[role="switch"] { justify-content: space-between; gap: 16px; }
+.menu-items hr { width: 100%; margin: 4px 0; border: 0; border-top: 1px solid var(--line); }
+
+/* An on/off setting: the knob sits right when it is on. */
+.switch { flex: none; position: relative; width: 28px; height: 16px; border-radius: 999px; background: var(--line-strong); transition: background-color 120ms ease; }
+.switch::after { content: ''; position: absolute; top: 2px; left: 2px; width: 12px; height: 12px; border-radius: 50%; background: var(--bg); transition: transform 120ms ease; }
+[aria-checked="true"] > .switch { background: var(--accent); }
+[aria-checked="true"] > .switch::after { transform: translateX(12px); }
+
+/* A small arrowhead: down on a menu button. */
+.caret { flex: none; width: 6px; height: 6px; margin: -3px 2px 0; border: solid var(--muted); border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); }
+
+/* ------------------------------------------------------------------- topbar */
+
+.topbar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: var(--bar-h);
+  padding: 0 16px;
+  background: var(--bg);
+  border-bottom: 1px solid var(--line);
+  flex: none;
+}
+
+.brand { font-size: 15px; font-weight: 600; letter-spacing: -0.01em; flex: none; margin-right: 4px; }
+
+.search { position: relative; flex: 1; min-width: 0; max-width: 480px; }
+.search .search-icon { position: absolute; left: 12px; top: 50%; width: 16px; height: 16px; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
+.search input {
+  width: 100%;
+  height: 32px;
+  padding: 0 32px 0 36px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--r-m);
+  outline: none;
+}
+.search input::-webkit-search-cancel-button { display: none; }
+.search input:focus { background: var(--bg); border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 16%, transparent); }
+.search-clear { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); }
+
+.topbar-actions { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+#scan { min-width: 80px; }
+#scan .stop-icon, #scan[data-scanning] .scan-icon { display: none; }
+#scan[data-scanning] .stop-icon { display: block; }
+
+/* A scan's progress: a line along the bar's lower edge, so the map below never moves. */
+.scan-progress {
+  position: absolute;
+  left: 0;
+  bottom: -1px;
+  display: block;
+  width: 100%;
+  height: 2px;
+  appearance: none;
+  border: 0;
+  background: transparent;
+}
+.scan-progress::-webkit-progress-bar { background: transparent; }
+.scan-progress::-webkit-progress-value { background: var(--accent); transition: width 200ms ease; }
+.scan-progress:indeterminate { background: var(--accent); animation: pulse 0.8s ease-in-out infinite alternate; }
+@keyframes pulse {
+  from { opacity: 0.35; }
+  to { opacity: 1; }
+}
+
+/* The answer to something you just did. An error stays until you dismiss it. */
+.toast {
+  position: fixed;
+  top: calc(var(--bar-h) + 8px);
+  left: 50%;
+  z-index: 70;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: min(640px, calc(100vw - 32px));
+  padding: 8px 8px 8px 12px;
+  transform: translateX(-50%);
+  background: var(--float-bg);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-l);
+  box-shadow: var(--float-shadow);
+}
+.toast.error { border-color: var(--danger); }
+.toast.error #toastText { color: var(--danger); font-weight: 600; }
+#toastText { overflow-wrap: anywhere; }
+
+/* --------------------------------------------------------------------- map */
+
+/* min-height:0 is load-bearing: it lets the map scroll instead of overflowing. */
+.map { flex: 1; min-height: 0; overflow-y: auto; user-select: none; }
+
+/* One network: a heading banded in the network's own colour, then what is on it. */
+.net-head {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 4px 12px 4px 15px;
+  background: var(--panel);
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  border-left: 1px solid var(--pc, var(--line-strong));
+  white-space: nowrap;
+}
+.map > .net:first-child > .net-head { border-top: 0; }
+.net:has(.menu[open]) > .net-head { z-index: 3; }
+.net-disclosure {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-s);
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+.chev { flex: none; width: 6px; height: 6px; margin: -3px 4px 0 2px; border: solid var(--muted); border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); transition: transform 140ms ease; }
+.net.collapsed .chev { margin-top: 0; transform: rotate(-45deg); }
+.net-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 15px; font-weight: 600; }
+.net.down .net-name { color: var(--muted); }
+.net-note { min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--muted); font-size: 12px; }
+.net-count { flex: none; margin-left: auto; padding-left: 12px; color: var(--muted); font-size: 12px; }
+.net-body { padding: 16px 16px 24px; }
+.net.collapsed .net-body { display: none; }
+
+.external-devices:not(:first-child) { margin-top: 16px; }
+
+/* A subnet on that network, and everything in it. */
+.zone + .zone, .zone + .map-disclosure { margin-top: 16px; }
+.zone-head { display: flex; align-items: baseline; gap: 8px; margin-bottom: 8px; }
+.zone-head .gnum { font-family: var(--mono); font-size: 12px; font-weight: 600; }
+.zone-head .ztitle { font-size: 12px; font-weight: 600; }
+.zone-head .note { color: var(--muted); font-size: 12px; }
+/* A subnet this PC cannot talk to yet: one line that says so and carries the fix. */
+.subnet-notice { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; margin: 0 0 8px; font-size: 12px; }
+.subnet-notice .icon { width: 14px; height: 14px; color: var(--warn); }
+.subnet-notice .next { color: var(--muted); }
+.link-note { margin: 12px 0 0; color: var(--muted); font-size: 12px; }
+
+/* Device tiles keep the address at full contrast even when space is tight. */
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 4px 8px; }
+.tile {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  height: 32px;
+  padding: 0 8px;
+  border: 1px solid transparent;
+  border-radius: var(--r-m);
+  background: var(--panel-2);
+  color: var(--text);
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 120ms ease;
+}
+.tile:hover { background: color-mix(in srgb, var(--panel-2) 92%, var(--text)); border-color: var(--line-strong); }
+.tile .label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.tile .label .meta { font-weight: 400; }
+.tile .n { flex: none; max-width: 62%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--mono); }
+.tile .n.quiet { font-family: var(--font); color: var(--muted); }
+/* Not confirmed to be there right now. */
+.tile:not(.on) .label { font-weight: 400; color: var(--muted); }
+.tile:not(.on) .n { color: var(--muted); }
+.tile.alert { border-color: var(--danger); }
+.tile.dead { border-color: var(--danger); background: var(--st-hold-bg); }
+.tile .icon { width: 14px; height: 14px; color: var(--muted); }
+@media (prefers-reduced-motion: reduce) { .tile { transition: none; } }
+
+/* The few kinds worth a mark: a PLC, a VM, this PC, the gateway. */
+.mark {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  min-width: 28px;
+  height: 18px;
+  padding: 0 4px;
+  border-radius: var(--r-s);
+  background: var(--bg);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+.mark.plc { color: var(--plc); background: var(--plc-bg); box-shadow: none; }
+
+/* Does this PC reach it right now: filled means yes, a ring means not verified. */
+.reach { flex: none; width: 8px; height: 8px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--muted); }
+.reach.on { background: var(--ok); box-shadow: none; }
+.ip-status { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+.vm-ip { max-width: 100%; min-width: 0; white-space: normal; }
+.vm-ip .mono { overflow-wrap: anywhere; }
+.tile.vm-tile-expanded { flex-wrap: wrap; height: auto; min-height: 32px; padding-block: 5px; }
+.vm-tile-addresses { display: flex; flex: 1 1 100%; flex-wrap: wrap; gap: 3px 12px; }
+.conflict, .device-conflict { color: var(--danger); font-weight: 600; }
+.device-conflict, .device-request { flex: none; display: inline-grid; font-size: 11px; }
+.tile .device-conflict .icon { color: var(--danger); }
+.device-request { font-weight: 600; }
+.device-event { flex: none; padding: 0 4px; border-radius: var(--r-s); background: var(--bg); box-shadow: inset 0 0 0 1px var(--line-strong); font-size: 11px; font-weight: 600; white-space: nowrap; }
+
+/* Watched devices carry their live verdicts. */
+.tiles.wide { grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); }
+.tiles.wide .tile { flex-wrap: wrap; height: auto; min-height: 32px; padding-block: 4px; gap: 4px 8px; }
+.tiles.wide .tile .label { flex: 1 1 120px; }
+.tiles.wide .tile .badges { display: flex; flex-wrap: wrap; flex-basis: 100%; gap: 4px; }
+
+/* Status badges. */
+.badge {
+  flex: none;
+  display: inline-block;
+  height: 20px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 20px;
+  white-space: nowrap;
+}
+.badge.st-open { color: var(--st-open); background: var(--st-open-bg); box-shadow: none; }
+.badge.st-testing { color: var(--st-testing); background: var(--st-testing-bg); box-shadow: none; }
+.badge.st-hold { color: var(--st-hold); background: var(--st-hold-bg); box-shadow: none; }
+.badge.plc-badge { color: var(--plc); background: var(--plc-bg); box-shadow: none; font-weight: 600; }
+/* The one thing on a band that is wrong: the only filled colour there, and a button. */
+button.badge.issue { max-width: min(44vw, 420px); overflow: hidden; text-overflow: ellipsis; font-weight: 600; cursor: pointer; }
+button.badge.issue.st-hold:hover { box-shadow: inset 0 0 0 1px var(--st-hold); }
+button.badge.issue.st-testing:hover { box-shadow: inset 0 0 0 1px var(--st-testing); }
+
+.empty { padding: 48px 24px; color: var(--muted); max-width: 560px; }
+.empty h3 { margin: 0 0 8px; color: var(--text); font-size: 15px; }
+.empty p { margin: 0 0 12px; }
+
+.startup { padding: 24px; }
+.startup-status { display: flex; align-items: center; gap: 12px; color: var(--muted); }
+.startup-indicator { flex: 0 0 24px; height: 2px; border-radius: 2px; background: var(--accent); animation: pulse 0.8s ease-in-out infinite alternate; }
+@media (prefers-reduced-motion: reduce) {
+  .startup-indicator, .scan-progress:indeterminate { animation: none; }
+}
+.startup h2 { margin: 16px 0 4px; }
+.startup dl { display: grid; grid-template-columns: fit-content(23rem) minmax(0, 1fr); gap: 4px 12px; margin: 0; }
+.startup dl > div { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: baseline; }
+.startup dt, .startup dd { overflow-wrap: anywhere; }
+.startup dt { color: var(--muted); }
+.startup dd { margin: 0; font-family: var(--mono); font-size: 12px; }
+#startupError { margin: 4px 0 0; max-width: 65ch; color: var(--danger); overflow-wrap: anywhere; }
+#startupRetry { margin-top: 12px; }
+
+/* Anything folded away: an arrowhead that turns down when it opens. */
+details:not(.menu) > summary { display: flex; align-items: center; gap: 8px; width: fit-content; list-style: none; cursor: pointer; }
+details:not(.menu) > summary::-webkit-details-marker { display: none; }
+details:not(.menu) > summary::before {
+  content: '';
+  flex: none;
+  width: 6px;
+  height: 6px;
+  margin: 0 4px 0 2px;
+  border: solid var(--muted);
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(-45deg);
+  transition: transform 140ms ease;
+}
+details:not(.menu)[open] > summary::before { margin-top: -3px; transform: rotate(45deg); }
+
+.map-disclosure { margin-top: 12px; color: var(--muted); font-size: 12px; }
+.map > .map-disclosure { margin: 0; padding: 12px 16px; border-top: 1px solid var(--line); }
+.map > .map-disclosure > summary { font-size: 13px; }
+.disclosure-names { color: var(--text); }
+.map-disclosure-body { padding-top: 8px; }
+.map > .map-disclosure > .map-disclosure-body { margin: 0 -16px -12px; padding-top: 12px; color: var(--text); font-size: 13px; }
+
+/* The same devices as rows. */
+.device-list { width: 100%; min-width: 0; }
+.device-list-row {
+  display: grid;
+  grid-template-columns: minmax(160px, 2fr) minmax(150px, 1fr) minmax(120px, 1.2fr) minmax(130px, 1fr);
+  gap: 12px;
+  align-items: center;
+  width: 100%;
+  min-height: 32px;
+  padding: 4px 8px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: transparent;
+  text-align: left;
+}
+button.device-list-row { cursor: pointer; }
+button.device-list-row:hover { background: var(--panel-2); }
+.device-list-row > span { display: flex; align-items: center; flex-wrap: wrap; gap: 0 8px; min-width: 0; overflow-wrap: anywhere; }
+.device-list-row small { flex-basis: 100%; color: var(--muted); font-size: 12px; }
+.device-list-head { min-height: 28px; color: var(--muted); font-size: 12px; }
+
+/* ---------------------------------------------------------------- the cable */
+
+/* The selected device and its peers share a rail in the network's colour.
+   The cards stay in place while topology-board.js redraws the connections. */
+.adapter-topology { min-width: 0; }
+.topology-board { position: relative; isolation: isolate; }
+.topology-preview { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.topology-preview path { fill: none; stroke-width: 2; }
+.topology-preview .wire-on { stroke: var(--pc, var(--line-strong)); }
+.topology-preview .wire-alternate { stroke: var(--ok); stroke-dasharray: 5 4; }
+.topology-preview .wire-drag { stroke: var(--accent); stroke-linecap: round; }
+.topology-top { display: flex; }
+.topology-row { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 30px 12px; padding: 16px 0 0 24px; }
+.topology-top + .topology-row { padding-top: 26px; }
+.topology-device { flex: 1 1 280px; min-width: min(100%, 240px); max-width: 340px; }
+.topology-device[data-kind="internet"] { flex: none; min-width: 0; }
+
+.topology-node {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 48px;
+  padding: 4px 8px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-l);
+  background: var(--bg);
+  cursor: pointer;
+  transition: border-color 120ms ease, box-shadow 120ms ease;
+}
+.topology-node:hover { background: var(--panel); }
+.internet-node { min-height: 36px; }
+.internet-node > .icon, .pc-node > .icon { color: var(--muted); }
+/* Pointing at a device marks what it is known to talk to right now. */
+.topology-node.traced { border-color: var(--text); }
+.topology-node.lit { border-color: var(--ok); box-shadow: 0 0 0 1px var(--ok); }
+.topology-node.drop-target, .tile.drop-target, .device-list-row.drop-target { border-color: var(--accent); background: var(--accent-soft); }
+.vm-node { cursor: grab; }
+.vm-node:active { cursor: grabbing; }
+.topology-board.arming .topology-node:not(.traced) { cursor: alias; }
+.node-main { flex: 1; min-width: 0; display: grid; gap: 0; }
+.node-name { min-width: 0; padding: 0; border: 0; border-radius: var(--r-s); background: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; font-weight: 600; cursor: inherit; }
+.node-name .meta { font-weight: 400; color: var(--muted); }
+.node-sub { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; min-width: 0; color: var(--muted); font-size: 12px; }
+.node-sub .mono { color: var(--text); }
+.host-address { display: inline-flex; align-items: center; gap: 4px; }
+.host-address .icon-btn { width: 18px; height: 18px; }
+.host-address .icon-btn:hover { color: var(--danger); }
+.node-actions { flex: none; display: flex; align-items: center; gap: 8px; }
+/* A dotted globe means the device's Internet access is unverified. */
+.net-mark { display: grid; color: var(--ok); }
+.net-mark .icon { width: 14px; height: 14px; }
+.net-mark.unverified { color: var(--muted); }
+.net-mark.unverified .icon { stroke-dasharray: 1.5 3; }
+.net-mark.failing { color: var(--danger); }
+.topology-port { touch-action: none; cursor: grab; }
+.topology-port:active { cursor: grabbing; }
+.topology-port[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); }
+@media (prefers-reduced-motion: reduce) { .topology-node { transition: none; } }
+
+/* What you can do about one connection, opened next to it. */
+.popover {
+  position: fixed;
+  z-index: 40;
+  width: max-content;
+  max-width: min(420px, calc(100vw - 16px));
+  padding: 12px;
+  background: var(--float-bg);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-l);
+  box-shadow: var(--float-shadow);
+}
+.popover h2 { margin-bottom: 4px; }
+.popover p { margin: 0 0 8px; color: var(--muted); font-size: 12px; }
+.popover-actions { display: grid; gap: 0; margin: 8px -8px -8px; }
+.popover-actions .btn { justify-content: flex-start; height: 32px; padding: 0 8px; font-size: 13px; background: none; border-color: transparent; }
+.popover-actions .btn:hover { background: var(--panel-2); }
+
+/* --------------------------------------------------------------- statusbar */
+
+.statusbar {
+  flex: none;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 12px;
+  background: var(--panel);
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.statusbar .spacer { flex: 1; }
+.statusbar > :empty:not(.spacer) { display: none; }
+#countText, #scanText, #wireWarning, #adminText { padding-left: 12px; border-left: 1px solid var(--line-strong); line-height: 1.1; }
+#connText, #scanText { overflow: hidden; text-overflow: ellipsis; }
+#scanText { flex: none; max-width: 26vw; }
+#wireWarning { color: var(--warn); font-weight: 600; cursor: help; }
+.conn { display: inline-flex; min-width: 0; align-items: center; gap: 4px; }
+.conn .dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--ok); }
+.conn.offline .dot { background: none; box-shadow: inset 0 0 0 1.5px var(--muted); }
+.conn.offline { color: var(--text); }
+.activity { font-variant-numeric: tabular-nums; overflow: hidden; text-overflow: ellipsis; max-width: 50vw; color: var(--text); }
+
+/* ------------------------------------------------------------------ dialogs */
+
+/* Pinned near the top, so a dialog does not jump when something inside it opens. */
+.modal-backdrop { position: fixed; inset: 0; z-index: 50; display: flex; align-items: flex-start; justify-content: center; padding-top: 10vh; background: var(--backdrop); }
+.modal {
+  width: min(720px, 92vw);
+  max-height: 80vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--float-bg);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-l);
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.22);
+}
+.modal.narrow { width: min(480px, 92vw); }
+.modal:has(.compact-tool) { width: min(480px, 92vw); }
+.modal-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; padding: 8px 8px 8px 16px; border-bottom: 1px solid var(--line); }
+.modal-head h2, .detail-head .d-name { font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
+.modal-body { padding: 16px; overflow-y: auto; }
+#askModal { z-index: 60; }
+
+.detail-head { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+.detail-head .d-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.detail-head .d-ip { flex: none; font-family: var(--mono); font-size: 12px; user-select: text; }
+.detail-head .d-item { flex: none; color: var(--muted); font-size: 12px; }
+.detail-head .badge { align-self: center; }
+.detail-nav { display: flex; align-items: center; gap: 8px; flex: none; }
+.detail-nav .icon-btn { width: 32px; height: 32px; border-radius: var(--r-m); }
+.detail-nav .icon-btn svg { width: 16px; height: 16px; }
+.detail-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 0 12px; }
+
+/* A dialog's own actions: along the bottom, the one that goes ahead on the right. */
+.actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; width: 100%; margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line); }
+.actions .lead { margin-right: auto; }
+/* Things to do next, inside a dialog's content. */
+.detail-actions, .vm-check-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.detail-actions { margin-top: 12px; }
+.vm-check-actions { margin: 8px 0; }
+.vm-check-actions + .verdicts { margin-top: 12px; }
+
+.field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 12px; min-width: 0; }
+.field label { font-size: 12px; color: var(--muted); }
+.field .value { overflow-wrap: anywhere; user-select: text; }
+.field .value.mono { font-family: var(--mono); font-size: 12px; }
+.field input:not([type="checkbox"]), select, textarea {
+  height: 32px;
+  padding: 0 8px;
+  background-color: var(--bg);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-m);
+  outline: none;
+}
+.field input:focus, select:focus, textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 16%, transparent); }
+/* As wide as its longest choice, with an arrowhead drawn from two strokes. */
+select {
+  width: fit-content;
+  min-width: 160px;
+  max-width: 100%;
+  padding-right: 32px;
+  appearance: none;
+  background-image:
+    linear-gradient(45deg, transparent 43%, var(--muted) 43% 57%, transparent 57%),
+    linear-gradient(-45deg, transparent 43%, var(--muted) 43% 57%, transparent 57%);
+  background-size: 6px 6px;
+  background-repeat: no-repeat;
+  background-position: right 17px top 12px, right 11px top 12px;
+  cursor: pointer;
+}
+select:disabled { opacity: 0.5; cursor: default; }
+textarea { width: 100%; height: auto; min-height: 64px; padding: 8px; resize: vertical; font: 12px/1.5 var(--mono); }
+
+.settings-section { padding-bottom: 16px; margin-bottom: 16px; border-bottom: 1px solid var(--line); }
+.settings-section:last-child { border-bottom: none; margin-bottom: 0; padding-bottom: 0; }
+.settings-section h3 { margin: 0 0 4px; }
+.sub { margin: 0 0 8px; color: var(--muted); }
+.sub:last-child { margin-bottom: 0; }
+.update-preference { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; }
+.update-preference .toggle { min-height: 28px; color: var(--text); white-space: normal; }
+.update-status, .detail-nav .sub { margin: 0; color: var(--muted); font-size: 12px; }
+.update-status.failed { color: var(--danger); }
+.vm-adapter { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+.settings-section.vm-adapter h3 { font-size: 15px; overflow-wrap: anywhere; }
+.vm-address { margin: 0; overflow-wrap: anywhere; user-select: text; }
+.vm-address-list { display: grid; gap: 2px; max-width: 100%; overflow-wrap: anywhere; user-select: text; }
+.vm-address:empty { display: none; }
+.vm-disclosure.settings-section:not(:last-child) { margin-bottom: 12px; padding-bottom: 12px; }
+.device-details > summary { font-weight: 600; }
+.device-details[open] > summary { margin-bottom: 12px; }
+
+.row-list { list-style: none; margin: 0 0 12px; padding: 0; border: 1px solid var(--line); border-radius: var(--r-m); }
+.row-list li { display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-bottom: 1px solid var(--line); }
+.row-list li:last-child { border-bottom: none; }
+.row-list .main { flex: 1; min-width: 0; }
+.row-list .main small { display: block; color: var(--muted); font-size: 12px; }
+.row-list select { max-width: min(100%, 250px); }
+.vm-adapter-list li { flex-wrap: wrap; }
+.vm-adapter-list .main { flex-basis: 180px; overflow-wrap: anywhere; }
+
+/* A verdict: who, the state in a word, what it means, then the one thing to do. */
+.verdicts { list-style: none; margin: 0; padding: 0; }
+.diagnosis-row { padding: 12px 0 16px; border-bottom: 1px solid var(--line); }
+.diagnosis-row:first-child { padding-top: 0; }
+.diagnosis-row:last-child { border: 0; padding-bottom: 0; }
+.diagnosis-heading { display: flex; align-items: baseline; gap: 8px; }
+.diagnosis-state { font-size: 12px; font-weight: 600; }
+.diagnosis-state.ok { color: var(--ok); }
+.diagnosis-state.warn { color: var(--warn); }
+.diagnosis-state.danger { color: var(--danger); }
+.diagnosis-state.muted { color: var(--muted); }
+.diagnosis-summary { max-width: 65ch; margin: 4px 0 8px; font-size: 15px; font-weight: 600; }
+.diagnosis-evidence { margin: 8px 0; padding-left: 16px; line-height: 1.55; }
+.diagnosis-action { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 8px 0; }
+.diagnosis-action p { flex: 1 1 230px; margin: 0; max-width: 64ch; color: var(--muted); }
+.diagnosis-action .btn { max-width: 100%; min-height: 28px; height: auto; white-space: normal; overflow-wrap: anywhere; }
+.diagnosis-progress { margin: 4px 0 8px; color: var(--muted); }
+.stopped-paths { margin-top: 12px; }
+.stopped-paths[open] > summary { margin-bottom: 12px; }
+.h-note { color: var(--warn); font-size: 12px; font-weight: 600; }
+.h-full-change { margin-top: 8px; font-size: 12px; }
+.h-full-change > summary { color: var(--accent); }
+.h-full-change > summary::before { border-color: var(--accent); }
+.h-full-change ol { margin: 8px 0 0; padding: 0; list-style: none; }
+.h-full-change li { padding: 2px 0 2px 12px; border-left: 2px solid var(--line-strong); margin-bottom: 4px; line-height: 1.5; }
+.h-full-change li.ok { border-left-color: var(--ok); }
+.h-full-change li.warn { border-left-color: var(--warn); }
+.h-full-change li.fail { border-left-color: var(--danger); }
+.h-full-change li span { display: block; color: var(--muted); }
+
+/* The outcome of a change, or of a check you ran. */
+.change-result { margin: 0 0 12px; padding: 8px 12px; border: 1px solid var(--line-strong); border-radius: var(--r-m); }
+.change-result[data-level="ok"] { color: var(--ok); }
+.change-result[data-level="warn"] { color: var(--warn); }
+.change-result[data-level="fail"] { color: var(--danger); }
+
+/* A problem on a network: what it is, who is involved, what to do. */
+.local-issue { padding-bottom: 16px; margin-bottom: 16px; border-bottom: 1px solid var(--line); }
+.local-issue:last-child { padding-bottom: 0; margin-bottom: 0; border-bottom: 0; }
+.local-issue h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 4px; font-size: 15px; color: var(--warn); }
+.local-issue[data-level="fail"] h3 { color: var(--danger); }
+.local-issue p { margin: 0; }
+.local-issue .issue-next { margin-top: 8px; color: var(--muted); }
+.issue-devices { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; padding: 0; margin: 8px 0; }
+.issue-devices li { min-width: 0; max-width: 100%; }
+.issue-devices .btn { flex-wrap: wrap; gap: 0 8px; height: auto; min-height: 28px; max-width: 100%; white-space: normal; text-align: left; overflow-wrap: anywhere; }
+.issue-devices .mono { color: var(--muted); }
+.device-classification { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; margin-bottom: 12px; }
+.device-classification label { color: var(--muted); font-size: 12px; }
+.service-label { margin: 4px 0 8px; color: var(--muted); }
+
+/* A form in a dialog. */
+.workflow { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; justify-items: start; }
+.workflow h3, .workflow p { margin: 0; }
+.workflow > .field, .workflow-pair, .workflow-feedback, .workflow > details { width: 100%; }
+.workflow .field { margin-bottom: 0; }
+.workflow > .field:not(:has(textarea)) > input { max-width: 320px; }
+.workflow-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; max-width: 560px; }
+.workflow-pair .field > * { max-width: 100%; }
+.workflow-pair select { width: 100%; }
+.workflow > .field > select { min-width: 240px; }
+.compact-tool > .field > select, .compact-tool > .field:not(:has(textarea)) > input { width: 100%; max-width: 100%; }
+.workflow-toggle { display: flex; gap: 8px; align-items: center; }
+.workflow-feedback:empty { display: none; }
+.workflow-feedback.change-result { margin: 0; }
+.workflow .actions { margin-top: 4px; }
+.workflow details > .field, .workflow details > p, .workflow details > .file-pick, .workflow details > details { margin-bottom: 12px; }
+.workflow details[open] > summary { margin-bottom: 8px; }
+.workflow details > .field > input { max-width: 320px; }
+.guest-command { margin: 0; padding: 8px 12px; width: 100%; overflow: auto; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-m); font: 12px/1.5 var(--mono); user-select: text; }
+.result-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px 12px; margin: 0; }
+.result-fields dt { color: var(--muted); font-size: 12px; }
+.result-fields dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+.ip-current { width: 100%; padding: 0 0 12px; border-bottom: 1px solid var(--line); }
+.ip-help { color: var(--muted); max-width: 65ch; }
+/* Choosing a file: our button, then the name of what was chosen. */
+.file-pick { display: flex; align-items: center; gap: 12px; }
+.file-pick input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.file-pick .file-name { color: var(--muted); overflow-wrap: anywhere; }
+.plan-results { overflow-x: auto; }
+.plan-results table { width: 100%; border-collapse: collapse; }
+.plan-results th, .plan-results td { text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); padding: 8px; }
+.plan-results th { color: var(--muted); font-size: 12px; font-weight: 400; }
+.plan-results td small { display: block; color: var(--muted); font-size: 12px; }
+
+/* Watch history: the chart, then what happened as plain rows. */
+.watch-chart { width: 100%; height: 173px; border-bottom: 1px solid var(--line); }
+.chart-legend { display: flex; gap: 16px; font-size: 12px; }
+.chart-legend span::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 4px; background: currentColor; }
+.chart-ok { color: var(--ok); }
+.chart-warn { color: var(--warn); }
+.chart-fail { color: var(--danger); }
+.chart-detail { color: var(--muted); }
+.event-list { list-style: none; width: 100%; margin: 0; padding: 0; }
+.event-list button { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 12px; width: 100%; padding: 4px 8px; border: 0; border-bottom: 1px solid var(--line); background: none; text-align: left; cursor: pointer; }
+.event-list li:last-child button { border-bottom: 0; }
+.event-list button:hover { background: var(--panel-2); }
+.event-list time { color: var(--muted); font-variant-numeric: tabular-nums; }
+
+/* History: when, what changed, and the way back. */
+.h-row { display: flex; align-items: center; gap: 12px; min-height: 40px; padding: 4px 0; border-bottom: 1px solid var(--line); }
+.h-row:last-child { border-bottom: none; }
+.h-time { flex: none; width: 128px; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.h-change { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.h-row.reverted .h-change { text-decoration: line-through; color: var(--muted); }
+.h-actions { flex: none; display: flex; justify-content: flex-end; min-width: 72px; color: var(--muted); font-size: 12px; }
+
+/* In-app confirm and prompt dialogs, see ask.js. */
+.ask-message { margin: 0 0 16px; line-height: 1.5; white-space: pre-line; }
+.ask-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+
+@media (max-width: 920px) {
+  .net-note { display: none; }
+}
+
+@media (max-width: 680px) {
+  .net-count { display: none; }
+  .device-list .device-list-row { grid-template-columns: minmax(0, 2fr) minmax(0, 1.3fr) minmax(0, 1fr); }
+  .device-list-row > :last-child { display: none; }
+}

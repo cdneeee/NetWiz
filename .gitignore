@@ -1,0 +1,54 @@
+# Dependencies, build output and test artifacts
+node_modules/
+/dist/
+/out/
+/coverage/
+/.nyc_output/
+/.cache/
+*.log
+*.blockmap
+*.exe
+*.msi
+*.msix
+*.dmp
+
+# Credentials and private signing material
+.env
+.env.*
+!.env.example
+.npmrc
+*.key
+*.pem
+!/release-signing-public.pem
+*.pfx
+*.p12
+*.pvk
+*.jks
+*.snk
+*.kdbx
+*.secrets.json
+/secrets/
+
+# Local device inventory, VM files and network captures
+/netwiz.json
+*.vmx
+*.vmxf
+*.vmdk
+*.pcap
+*.pcapng
+*.cap
+*.etl
+*.bak
+
+# Local demos, presentations and design backups
+/presentation/
+/ui-before-redesign/
+
+# Editors and OS metadata
+.vscode/
+.idea/
+*.swp
+*~
+.DS_Store
+Thumbs.db
+Desktop.ini
