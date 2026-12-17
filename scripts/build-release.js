@@ -96,7 +96,7 @@ async function main() {
         artifactName: 'NetWiz-Setup-${version}.${ext}',
         directories: { output: dist },
         ...publisherSigning(process.env),
-        files: ['src/**/*', 'data/oui.txt', 'package.json', 'LICENSE'],
+        files: ['src/**/*', 'data/oui.txt', 'package.json'],
         asarUnpack: ['src/main/*.ps1', 'src/main/*.cs'],
         extraResources: [
           { from: 'LICENSE', to: 'LICENSE.txt' },

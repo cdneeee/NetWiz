@@ -12,7 +12,8 @@ const readline = require('node:readline');
 const { AdminWorker, runElevated, POWERSHELL, scriptPath } = require('../src/main/ps');
 
 const pipePath = (name) => `\\\\.\\pipe\\${name}`;
-const windows = { skip: process.platform !== 'win32', timeout: 10000 };
+// A cold Windows runner may need more than 10 seconds to start PowerShell and compile the interop code.
+const windows = { skip: process.platform !== 'win32', timeout: 30000 };
 
 test('the IPv4 helper configures addresses, rolls back duplicates, and removes temporary aliases with empty stores', windows, async () => {
   const { stdout } = await promisify(execFile)(POWERSHELL, ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File',

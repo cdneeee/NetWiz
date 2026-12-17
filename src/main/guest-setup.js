@@ -18,7 +18,10 @@ async function buildInstaller(enrollment, release) {
   try {
     const files = await guestPayload();
     for (const name of ['start-guest-helper.ps1', 'guest-update.ps1']) files[name] = await fs.readFile(path.join(__dirname, name), 'utf8');
-    files['LICENSE.txt'] = await fs.readFile(path.join(__dirname, '..', '..', 'LICENSE'), 'utf8');
+    // electron-builder places the license beside app.asar in resources.
+    const root = path.resolve(__dirname, '..', '..');
+    const license = path.basename(root) === 'app.asar' ? path.join(path.dirname(root), 'LICENSE.txt') : path.join(root, 'LICENSE');
+    files['LICENSE.txt'] = await fs.readFile(license, 'utf8');
 
     // Copy the scripts out of Electron's archive for Windows Installer.
     await Promise.all([

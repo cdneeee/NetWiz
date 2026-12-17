@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: Existing desktop or helper tag (v0.1.0 or helper-v0.1.1)
+        description: Existing desktop or helper tag (v0.1.1 or helper-v0.1.1)
         required: true
         type: string
 
@@ -63,6 +63,9 @@ jobs:
           AZURE_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
           AZURE_CLIENT_SECRET: ${{ vars.NETWIZ_WINDOWS_SIGNING == 'azure' && secrets.AZURE_CLIENT_SECRET || '' }}
         run: node scripts/build-release.js --package-release
+      - name: Test guest installer creation from the packaged app
+        if: startsWith(inputs.tag, 'v')
+        run: .\node_modules\.bin\electron.cmd test/fixtures/packaged.js
       - if: startsWith(inputs.tag, 'v')
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
