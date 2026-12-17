@@ -8,7 +8,7 @@ Security fixes target the latest desktop and guest helper releases. Update each 
 
 ## Installation and updates
 
-Download the [Windows installer](https://github.com/cdneeee/NetWiz/releases/latest) from this repository. Check the release notes for publisher signing status and the installer checksum. Compare the SHA-256 value before running it.
+The [0.1.1 Windows installer](https://github.com/cdneeee/NetWiz/releases/tag/v0.1.1) and the guest MSIs it generates have no Authenticode publisher signature. Windows may show an unknown publisher. Compare the desktop installer’s SHA-256 value with the release notes before running it.
 
 ```powershell
 Get-FileHash .\NetWiz-Setup-*.exe -Algorithm SHA256

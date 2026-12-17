@@ -33,7 +33,9 @@ Drag the VM onto the PLC. NetWiz checks the route, shows which adapter reaches t
 
 ## Get started
 
-1. Download `NetWiz-Setup-*.exe` from the [latest release](https://github.com/cdneeee/NetWiz/releases/latest) for Windows 10 or 11 x64. Check the release notes for signing details.
+**The Windows installer is unsigned.** Check its [SHA-256 checksum](https://github.com/cdneeee/NetWiz/releases/latest) before installation. NetWiz verifies signed updates for both the app and the guest helper.
+
+1. Download `NetWiz-Setup-*.exe` from the [latest release](https://github.com/cdneeee/NetWiz/releases/latest) for Windows 10 or 11 x64.
 2. Install [Npcap](https://npcap.com/#download) for live traffic detection, LLDP, PROFINET and commissioning.
 3. Open NetWiz on a network you’re authorized to scan. Select a device or enter its IP to check connectivity.
 
