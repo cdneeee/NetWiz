@@ -1,7 +1,7 @@
 {
   "name": "netwiz",
   "version": "0.1.1",
-  "description": "Map Windows and VMware networks, diagnose connectivity and reach PLCs from a PC or virtual machine.",
+  "description": "All-in-one network control for Windows with automatic discovery of PLCs and VMware virtual machines.",
   "author": "NetWiz contributors",
   "homepage": "https://github.com/cdneeee/NetWiz",
   "repository": {

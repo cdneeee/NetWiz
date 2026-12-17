@@ -1,7 +1,9 @@
 <div align="center">
   <img src="build/icon.svg" alt="" width="76" height="76">
   <h1>NetWiz</h1>
-  <p>See how your Windows PC, VMware guests and PLCs connect.</p>
+  <p><strong>All-in-one network control for Windows</strong></p>
+  <p>NetWiz automatically discovers PLCs and VMware virtual machines.<br>
+  Manage your main PC’s adapters, set IP addresses and troubleshoot connections on one live map.</p>
   <p>
     <a href="https://github.com/cdneeee/NetWiz/releases/latest"><strong>Download for Windows x64</strong></a> ·
     <a href="docs/guide.md">User guide</a> ·
@@ -21,15 +23,16 @@
 
 ## Your PC can reach the PLC. Why can’t the VM?
 
-Drag the VM onto the PLC. NetWiz checks the route, shows which adapter reaches the device and offers a temporary IP when the guest is on the wrong subnet.
+Drag the VM onto the PLC. NetWiz checks the route, shows which adapter reaches the controller and offers a temporary IP if the VM is on the wrong subnet.
 
-| What you need | Where to start |
+| Feature | What you can do |
 | --- | --- |
-| Find a device with an unknown IP | **Scan** groups devices by adapter and subnet. |
-| Reach a second subnet | **Add temporary IP** keeps your existing addresses and DHCP settings. |
-| Catch an intermittent connection | **Watch** records reachability and latency over time. |
-| Set up a controller on the bench | **Tools → Commission a device** handles BOOTP and DHCP requests. |
-| Review a network change | **History** shows recent changes and available undo actions. |
+| **Main PC** | Switch between DHCP and a static IP, or add a temporary address to reach another subnet. |
+| **PLC discovery** | Spot controllers that report an EtherNet/IP PLC profile or respond to TwinCAT ADS. |
+| **VM discovery** | See running VMs and machines in your VMware Workstation library, including their network adapters. |
+| **Commissioning** | Compare devices with a CSV IP plan and assign addresses over BOOTP or DHCP on an isolated link. |
+| **Diagnostics** | Find IP conflicts and track dropped connections or latency spikes over time. |
+| **History** | Review network changes and undo supported edits. |
 
 ## Get started
 
